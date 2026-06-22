@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe</title>
+
+<style>
+body{
+    font-family:Arial,sans-serif;
+    text-align:center;
+    background:#f5f5f5;
+}
+
+.board{
+    width:300px;
+    height:300px;
+    margin:20px auto;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:5px;
+    position:relative;
+}
+
+.cell{
+    background:white;
+    border:2px solid #333;
+    font-size:50px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+}
+
+#message{
+    margin-top:15px;
+    font-size:20px;
+    font-weight:bold;
+}
+
+#scoreboard{
+    margin-top:15px;
+    font-size:22px;
+}
+
+.strike{
+    position:absolute;
+    background:red;
+    height:5px;
+    transform-origin:left center;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Tic Tac Toe</h1>
+
+<input id="player1" placeholder="Player 1 Name">
+<input id="player2" placeholder="Player 2 / AI Name">
+
+<br><br>
+
+<select id="mode">
+    <option value="dual">Dual Player</option>
+    <option value="ai">AI Mode</option>
+</select>
+
+<select id="difficulty">
+    <option value="easy">Easy</option>
+    <option value="medium">Medium</option>
+    <option value="hard">Hard</option>
+</select>
+
+<div id="scoreboard">
+    <span id="score1">0</span> -
+    <span id="score2">0</span>
+</div>
+
+<div class="board" id="board"></div>
+
+<div id="message"></div>
+
+<button onclick="resetGame()">Next Round</button>
+<button onclick="resetMatch()">Reset Match</button>
+
+<script>
+const board=document.getElementById("board");
+const message=document.getElementById("message");
+
+let cells=[];
+let gameBoard=["","","","","","","","",""];
+let currentPlayer="X";
+
+let score1=0;
+let score2=0;
+
+const wins=[
+[0,1,2],
+[3,4,5],
+[6,7,8],
+[0,3,6],
+[1,4,7],
+[2,5,8],
+[0,4,8],
+[2,4,6]
+];
+
+function createBoard(){
+    board.innerHTML="";
+    gameBoard=["","","","","","","","",""];
+
+    for(let i=0;i<9;i++){
+        const cell=document.createElement("div");
+        cell.classList.add("cell");
+        cell.dataset.index=i;
+        cell.addEventListener("click",handleClick);
+        board.appendChild(cell);
+    }
+
+    cells=document.querySelectorAll(".cell");
+}
+
+function handleClick(e){
+
+    const idx=e.target.dataset.index;
+
+    if(gameBoard[idx]!="") return;
+
+    gameBoard[idx]=currentPlayer;
+    e.target.textContent=currentPlayer;
+
+    if(checkWinner()) return;
+
+    currentPlayer=currentPlayer==="X"?"O":"X";
+
+    if(document.getElementById("mode").value==="ai" &&
+       currentPlayer==="O"){
+       setTimeout(aiMove,500);
+    }
+}
+
+function aiMove(){
+
+    let move;
+
+    const level=document.getElementById("difficulty").value;
+
+    let smartChance=0.5;
+
+    if(level==="medium") smartChance=0.6;
+    if(level==="hard") smartChance=0.7;
+
+    if(Math.random()<smartChance){
+        move=bestMove();
+    }else{
+        const empty=gameBoard
+        .map((v,i)=>v===""?i:null)
+        .filter(v=>v!==null);
+
+        move=empty[Math.floor(Math.random()*empty.length)];
+    }
+
+    gameBoard[move]="O";
+    cells[move].textContent="O";
+
+    if(checkWinner()) return;
+
+    currentPlayer="X";
+}
+
+function bestMove(){
+
+    for(let win of wins){
+        const [a,b,c]=win;
+
+        const line=[gameBoard[a],gameBoard[b],gameBoard[c]];
+
+        if(line.filter(v=>v==="O").length===2 &&
+           line.includes("")){
+            return win[line.indexOf("")];
+        }
+    }
+
+    const empty=gameBoard
+    .map((v,i)=>v===""?i:null)
+    .filter(v=>v!==null);
+
+    return empty[Math.floor(Math.random()*empty.length)];
+}
+
+function drawStrike(combo){
+
+    const strike=document.createElement("div");
+    strike.classList.add("strike");
+
+    const map={
+        "0,1,2":"top:50px;left:0;width:300px;",
+        "3,4,5":"top:150px;left:0;width:300px;",
+        "6,7,8":"top:250px;left:0;width:300px;",
+        "0,3,6":"top:0;left:50px;width:300px;transform:rotate(90deg)",
+        "1,4,7":"top:0;left:150px;width:300px;transform:rotate(90deg)",
+        "2,5,8":"top:0;left:250px;width:300px;transform:rotate(90deg)",
+        "0,4,8":"top:0;left:0;width:420px;transform:rotate(45deg)",
+        "2,4,6":"top:300px;left:0;width:420px;transform:rotate(-45deg)"
+    };
+
+    strike.style.cssText=map[combo.toString()];
+    board.appendChild(strike);
+}
+
+function checkWinner(){
+
+    for(let combo of wins){
+
+        const [a,b,c]=combo;
+
+        if(
+            gameBoard[a] &&
+            gameBoard[a]===gameBoard[b] &&
+            gameBoard[a]===gameBoard[c]
+        ){
+
+            drawStrike(combo);
+
+            if(gameBoard[a]==="X"){
+                score1++;
+                document.getElementById("score1").textContent=score1;
+            }else{
+                score2++;
+                document.getElementById("score2").textContent=score2;
+            }
+
+            let p1=document.getElementById("player1").value || "Player 1";
+            let p2=document.getElementById("player2").value || "Player 2";
+
+            let winner=
+                gameBoard[a]==="X"?p1:p2;
+
+            let loser=
+                gameBoard[a]==="X"?p2:p1;
+
+            message.innerHTML=
+            `Winner: ${winner}<br>
+            Loser: ${loser}<br>
+            Better luck next time!`;
+
+            if(score1===5 || score2===5){
+
+                alert(
+                `${winner} wins the MATCH with 5 points!`
+                );
+
+                resetMatch();
+            }
+
+            return true;
+        }
+    }
+
+    if(!gameBoard.includes("")){
+        message.textContent="Draw!";
+        return true;
+    }
+
+    return false;
+}
+
+function resetGame(){
+
+    currentPlayer="X";
+    message.textContent="";
+    createBoard();
+}
+
+function resetMatch(){
+
+    score1=0;
+    score2=0;
+
+    document.getElementById("score1").textContent=0;
+    document.getElementById("score2").textContent=0;
+
+    resetGame();
+}
+
+createBoard();
+</script>
+
+</body>
+</html>
